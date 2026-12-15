@@ -1,4 +1,6 @@
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace MezhduParami
 {
@@ -12,6 +14,28 @@ namespace MezhduParami
         public Rect WorldBounds = new Rect(-20.48f, -20.48f, 40.96f, 40.96f);
         public Camera WorldCamera;
         public RectTransform Viewport;
+        public TMP_Text ZoneTitle;
+        public RectTransform[] Markers;
+        public TMP_Text[] Legends;
+
+        public void ShowZone(WorldZone zone, Rect area)
+        {
+            WorldBounds = area;
+            ZoneTitle.text = zone.Title;
+            MapArea.GetComponent<Image>().sprite = zone.Map.sprite;
+            for (int i = 0; i < Markers.Length; i++)
+            {
+                bool visible = i < zone.Landmarks.Length;
+                Markers[i].gameObject.SetActive(visible);
+                Legends[i].gameObject.SetActive(visible);
+                if (!visible) continue;
+
+                var landmark = zone.Landmarks[i];
+                AlignMarkerAnchor(Markers[i]);
+                Markers[i].anchoredPosition = WorldToMapPosition(landmark.Target.position, area, MapArea.rect);
+                Legends[i].text = $"{i + 1}  {landmark.Caption}";
+            }
+        }
 
         private void LateUpdate()
         {

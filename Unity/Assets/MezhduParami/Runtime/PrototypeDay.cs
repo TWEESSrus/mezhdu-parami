@@ -19,6 +19,10 @@ namespace MezhduParami
         public int IntelligenceExperience { get; private set; }
         public int Readiness { get; private set; }
         public bool HasWorked { get; private set; }
+        public const int SnackPrice = 20;
+        public int SnacksBought { get; private set; }
+        public int SnackRecovery => energy.AvailableRecovery(20);
+        public bool BookRead { get; private set; }
         public bool IsComplete => Period >= PeriodsPerDay;
         public bool IsFinished => IsComplete && DayNumber == TotalDays;
         public int IntelligenceLevel => IntelligenceExperience >= 15 ? 3
@@ -38,6 +42,8 @@ namespace MezhduParami
                 reason = "Занятие не настроено.";
             else if (IsComplete)
                 reason = "Все три периода использованы.";
+            else if (activity.Id == "city.textbook" && BookRead)
+                reason = "Ты уже прочитал этот учебник.";
             else if (activity.Id == "rest" && RestsRemaining == 0)
                 reason = "Оба отдыха на сегодня использованы. Можно лечь спать.";
             else if (activity.IsWork && HasWorked)
@@ -64,7 +70,33 @@ namespace MezhduParami
             IntelligenceExperience += Mathf.Max(0, activity.IntelligenceExperience);
             Readiness = Mathf.Clamp(Readiness + activity.ReadinessDelta, 0, 6);
             if (activity.IsWork) HasWorked = true;
+            if (activity.Id == "city.textbook") BookRead = true;
             Period++;
+            return true;
+        }
+
+        public bool CanBuySnack(out string reason)
+        {
+            if (IsComplete) reason = "День завершён.";
+            else if (SnacksBought >= 2) reason = "Оба перекуса уже куплены.";
+            else if (Money < SnackPrice) reason = "Недостаточно денег.";
+            else if (SnackRecovery == 0) reason = "Энергия уже на пределе восстановления.";
+            else
+            {
+                reason = "";
+                return true;
+            }
+            return false;
+        }
+
+        public bool TryBuySnack(out string message)
+        {
+            if (!CanBuySnack(out message)) return false;
+            int restored = SnackRecovery;
+            energy.Recover(restored);
+            Money -= SnackPrice;
+            SnacksBought++;
+            message = $"Перекус • энергия +{restored}, деньги −{SnackPrice}.";
             return true;
         }
 

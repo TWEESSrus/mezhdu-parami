@@ -103,6 +103,17 @@ namespace MezhduParami
             var sandbox = FindFirstObjectByType<MechanicsSandboxUI>();
             if (sandbox != null)
             {
+                if (scenario == "skin-selection")
+                {
+                    if (!sandbox.IsChoosingCharacter) sandbox.OpenCharacterSelection();
+                    yield break;
+                }
+                if (sandbox.IsChoosingCharacter)
+                {
+                    sandbox.SelectCharacter(scenario == "skin-female");
+                    yield return null;
+                }
+                if (scenario == "skin-male" || scenario == "skin-female") yield break;
                 if (scenario == "character") sandbox.OpenSkills();
                 else if (scenario == "character-tasks")
                 {
@@ -319,6 +330,13 @@ namespace MezhduParami
             }
             if (scenario == "selection") yield break;
             var ui = FindFirstObjectByType<PrototypeUI>();
+            if (scenario == "campus-skin-selection") yield break;
+            if (scenario == "campus-skin-male" || scenario == "campus-skin-female")
+            {
+                ui.SelectStudent(scenario == "campus-skin-female");
+                yield return null;
+                yield break;
+            }
             ui.SelectStudent(true);
             yield return null;
             if (scenario == "campus") yield break;

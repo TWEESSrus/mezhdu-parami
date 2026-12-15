@@ -1,0 +1,227 @@
+fileFormatVersion: 2
+guid: 57133766cb117cc45889bc803252545c
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3451935034680288857
+    second: WalnutButton_0
+  - first:
+      213: -3886923720115632046
+    second: WalnutButton_1
+  - first:
+      213: 8051094776653106453
+    second: WalnutButton_2
+  - first:
+      213: 5240899821329009422
+    second: WalnutButton_3
+  - first:
+      213: -4298791711700894658
+    second: WalnutButton_4
+  - first:
+      213: -4966266357527801056
+    second: WalnutButton_5
+  - first:
+      213: 6139722931672978855
+    second: WalnutButton_6
+  - first:
+      213: -6471956118066178992
+    second: WalnutButton_7
+  - first:
+      213: 8074667929488019286
+    second: WalnutButton_8
+  - first:
+      213: -9219253251128013166
+    second: WalnutButton_9
+  - first:
+      213: 1783963909220096289
+    second: WalnutButton_10
+  - first:
+      213: 8904298229241314231
+    second: WalnutButton_11
+  - first:
+      213: 3525173114499987187
+    second: WalnutButton_12
+  - first:
+      213: 852835962159826100
+    second: WalnutButton_13
+  - first:
+      213: -8532434704051419020
+    second: WalnutButton_14
+  - first:
+      213: 2208718493816063624
+    second: WalnutButton_15
+  - first:
+      213: -7839117705440084057
+    second: WalnutButton_16
+  - first:
+      213: -5179984442887333389
+    second: WalnutButton_17
+  - first:
+      213: 3052319630067782913
+    second: WalnutButton_18
+  - first:
+      213: -5260632935812413689
+    second: WalnutButton_19
+  - first:
+      213: 4769350904109933550
+    second: WalnutButton_20
+  - first:
+      213: 9134363467435780159
+    second: WalnutButton_21
+  - first:
+      213: -3458415938096652108
+    second: WalnutButton_22
+  - first:
+      213: 548413809102512745
+    second: WalnutButton_23
+  - first:
+      213: 2684499761396140001
+    second: WalnutButton_24
+  - first:
+      213: -4546050639830739996
+    second: WalnutButton_25
+  - first:
+      213: 3800506590033333363
+    second: WalnutButton_26
+  - first:
+      213: 8922757357824957943
+    second: WalnutButton_27
+  - first:
+      213: 2057240764485236017
+    second: WalnutButton_28
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: WalnutButton
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 197
+        width: 1980
+        height: 337
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 150, y: 64, z: 150, w: 64}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a3ea77c3e3137904cab50937d0305c98
+      internalID: -1634026947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: a52413a06d2ff4c4d91c7da5bfeaf78b
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      WalnutButton: -1634026947
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

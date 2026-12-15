@@ -14,10 +14,15 @@ namespace MezhduParami
         public Button CloseButton, InventoryButton, HelpButton, SkillsButton;
         public SandboxInventoryView InventoryView;
         public SandboxCharacterView CharacterView;
+        public SandboxShopView ShopView;
+        public SandboxWindowPresentation Presentation;
         public TaskTrackerPanel Tasks;
         public EnergyMeter EnergyBar;
+        public GameObject CharacterSelectionPanel;
+        public Button MaleSkinButton, FemaleSkinButton, SkinCloseButton;
         public SandboxState State { get; private set; } = new SandboxState();
-        public bool InputBlocked => Window != null && Window.activeSelf;
+        public bool IsChoosingCharacter => CharacterSelectionPanel != null && CharacterSelectionPanel.activeSelf;
+        public bool InputBlocked => (Window != null && Window.activeSelf) || IsChoosingCharacter;
         private enum Screen { None, Shop, Inventory, Offer, Sort, Copy, Study, Notes, Rest, Training, Warehouse, Rehearsal, VisitorDesk, PracticeReport, Help, Reset }
         private Screen screen;
         private SandboxJob job;
@@ -68,16 +73,20 @@ namespace MezhduParami
             HelpButton.onClick.AddListener(OpenHelp);
             SkillsButton.onClick.AddListener(ToggleSkills);
             CharacterView.CloseButton.onClick.AddListener(() => CharacterView.gameObject.SetActive(false));
+            MaleSkinButton?.onClick.AddListener(() => SelectCharacter(false));
+            FemaleSkinButton?.onClick.AddListener(() => SelectCharacter(true));
+            SkinCloseButton?.onClick.AddListener(Close);
         }
         private void Start()
         {
             Window.SetActive(false); Backdrop.SetActive(false);
             Notify("Осмотрись. E — действие, C — персонаж, T — задачи. Занятия доступны в свободном порядке.");
             Refresh();
+            if (!PlayerAppearance.HasSelection) OpenCharacterSelection();
         }
         private void Update()
         {
-            if (screen != Screen.Help && screen != Screen.Reset && State.TickEnergy(Time.unscaledDeltaTime))
+            if (!IsChoosingCharacter && screen != Screen.Help && screen != Screen.Reset && State.TickEnergy(Time.unscaledDeltaTime))
             {
                 if (State.BonusEnergy == 0) Notify("Действие энергетика закончилось. Наступил спад.");
                 RefreshEnergy();
@@ -121,6 +130,22 @@ namespace MezhduParami
         }
         public void OpenInventory() { if (!InputBlocked) { hint = ""; Show(Screen.Inventory); } }
         public void OpenHelp() { if (!InputBlocked) Show(Screen.Help); }
+        public void OpenCharacterSelection()
+        {
+            if (CharacterSelectionPanel == null || (InputBlocked && screen != Screen.Help)) return;
+            Close();
+            CharacterView.gameObject.SetActive(false);
+            Backdrop.SetActive(true);
+            CharacterSelectionPanel.SetActive(true);
+            CharacterSelectionPanel.transform.SetAsLastSibling();
+        }
+        public void SelectCharacter(bool female)
+        {
+            if (!IsChoosingCharacter) return;
+            FindFirstObjectByType<PlayerAppearance>().SelectSkin(female);
+            Close();
+            Notify(female ? "Выбрана студентка. Навыки и ресурсы не изменились." : "Выбран студент. Навыки и ресурсы не изменились.");
+        }
         public void OpenSkills()
         {
             if (InputBlocked) return;
@@ -135,6 +160,9 @@ namespace MezhduParami
         }
         public void Close()
         {
+            if (IsChoosingCharacter && !PlayerAppearance.HasSelection)
+                FindFirstObjectByType<PlayerAppearance>().SelectSkin(false);
+            if (CharacterSelectionPanel != null) CharacterSelectionPanel.SetActive(false);
             State.CancelWork(); screen = Screen.None; lastClose = Time.frameCount;
             Window.SetActive(false); Backdrop.SetActive(false); SetPrompt(""); Refresh();
         }
@@ -216,9 +244,14 @@ namespace MezhduParami
                     break;
                 case Screen.Help:
                     if (index == 0) Show(Screen.Reset);
-                    else SceneManager.LoadScene("PrototypeDorm");
+                    else if (index == 1) SceneManager.LoadScene("PrototypeDorm");
+                    else if (index == 2) OpenCharacterSelection();
+                    else if (index == 3) DemoMenu.ReturnToMenu();
+                    else if (index == 4) DemoMenu.QuitGame();
                     break;
-                case Screen.Reset: SceneManager.LoadScene("MechanicsSandbox"); break;
+                case Screen.Reset:
+                    PlayerAppearance.ResetSelection();
+                    SceneManager.LoadScene("MechanicsSandbox"); break;
             }
         }
         private void Execute(Command command) { command(out string message); Finish(message); }
@@ -249,7 +282,10 @@ namespace MezhduParami
         private void Render()
         {
             foreach (var choice in Choices) choice.gameObject.SetActive(false);
-            Body.gameObject.SetActive(screen != Screen.Inventory);
+            bool styledShop = screen == Screen.Shop && ShopView != null;
+            if (ShopView != null) ShopView.gameObject.SetActive(styledShop);
+            Body.gameObject.SetActive(screen != Screen.Inventory && !styledShop);
+            if (Presentation != null) Presentation.Apply(styledShop, screen == Screen.Inventory);
             if (screen != Screen.Inventory) InventoryView.gameObject.SetActive(false);
             CloseButton.GetComponentInChildren<TMP_Text>().text = State.ActiveOrder != null || screen == Screen.Notes
                 ? "Отменить / Esc — без затрат" : "Закрыть / Esc";
@@ -257,6 +293,7 @@ namespace MezhduParami
             {
                 case Screen.Shop:
                     Title.text = "Лавка полезных вещей";
+                    if (styledShop) { ShopView.Refresh(State, Choices); break; }
                     Body.text = $"Деньги {State.Money}.\nУчебник и практикум дают +3 опыта интеллекта и харизмы соответственно. Чтение стоит 15 энергии.\nПерекус восстанавливает до 20 энергии, энергетик даёт временный запас до 30.\nКурс даёт +1 дополнительный опыт силы за каждую из трёх тренировок.";
                     Option(0, State.BookOwned ? "Учебник уже куплен" : "Купить вводный учебник — 60", !State.BookOwned && State.Money >= 60);
                     Option(1, $"Купить перекус — 20 ({2 - State.SnacksBought} осталось)", State.SnacksBought < 2 && State.Money >= 20);
@@ -375,7 +412,9 @@ namespace MezhduParami
                 case Screen.Help:
                     Title.text = "Полигон механик";
                     Body.text = "E — действие. C — персонаж. T — задачи. I — рюкзак.\nСверху слева — развитие, справа — работы, снизу — быт и лист практики. Задачи предлагают маршрут знакомства.\nОшибки и отмена бесплатны. Прогресс живёт до перезапуска; это проверочный режим, не баланс полного курса.";
-                    Option(0, "Начать полигон заново"); Option(1, "Открыть прежний трёхдневный сценарий"); break;
+                    Option(0, "Начать полигон заново"); Option(1, "Открыть прежний трёхдневный сценарий");
+                    Option(2, "Выбрать внешний вид персонажа");
+                    Option(3, "В главное меню"); Option(4, "Выйти из игры"); break;
                 case Screen.Reset:
                     Title.text = "Начать заново?";
                     Body.text = "Деньги, покупки, освоенные работы и отметки задач в полигоне будут сброшены.";

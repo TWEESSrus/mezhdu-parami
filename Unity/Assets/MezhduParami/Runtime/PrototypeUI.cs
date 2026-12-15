@@ -31,10 +31,16 @@ namespace MezhduParami
         public UnityEngine.UI.Button SleepOption;
         public PlayerMotor Player;
         public SashaQuestDefinition QuestDefinition;
+        public WorldZone Zone;
+        private WorldZone home;
+        public Vector2 WakeUpPosition;
+        public CampusMinimap Minimap;
+        public CampusCamera FollowCamera;
 
-        private enum Screen { Selection, Explore, Activity, Bed, Conversation, Pause, Summary, QuestOffer, QuestHelp, SpecialShift, Night, Journal }
+        private enum Screen { Selection, Explore, Activity, Bed, Conversation, Pause, Summary, QuestOffer, QuestHelp, SpecialShift, Night, Journal, Snack }
         private Screen screen = Screen.Selection;
         private ActivityDefinition pendingActivity;
+        private string pendingTitle;
         private string student = "Студент";
         private int lastInputFrame = -1;
         private string observedFeedback;
@@ -46,6 +52,8 @@ namespace MezhduParami
         private void Start()
         {
             Promise = new SashaPromise(QuestDefinition);
+            home = Zone;
+            if (Zone != null) Zone.Enter(Player, Player.transform.position, Minimap, FollowCamera);
             Feedback.text = "Первый курс начинается здесь. Выбери героя.";
             SelectionPanel.SetActive(true);
             DialogPanel.SetActive(false);
@@ -84,10 +92,13 @@ namespace MezhduParami
         {
             if (screen != Screen.Selection) return;
             student = female ? "Студентка" : "Студент";
-            Player.Shirt.color = female ? new Color32(166, 92, 185, 255) : new Color32(49, 129, 155, 255);
+            var appearance = Player.GetComponent<PlayerAppearance>();
+            if (appearance != null) appearance.SelectSkin(female);
+            else if (Player.Shirt != null)
+                Player.Shirt.color = female ? new Color32(166, 92, 185, 255) : new Color32(49, 129, 155, 255);
             SelectionPanel.SetActive(false);
             screen = Screen.Explore;
-            Feedback.text = "Начни с Саши. Стол — учёба, доска — работа, кровать — отдых и сон. J — журнал.";
+            Feedback.text = Zone != null ? Zone.Directions : "Начни с Саши. Стол — учёба, доска — работа, кровать — отдых и сон. J — журнал.";
             RefreshStatus();
         }
 
@@ -99,9 +110,24 @@ namespace MezhduParami
 
         public void OpenInteraction(WorldInteraction target)
         {
-            if (screen != Screen.Explore || target == null) return;
+            if (screen != Screen.Explore || target == null || !target.isActiveAndEnabled) return;
+            if (target.Destination != null)
+            {
+                MoveTo(target.Destination, target.Arrival);
+                Feedback.text = Zone.Directions;
+                return;
+            }
+            if (target.SellsSnack)
+            {
+                bool canBuy = Day.CanBuySnack(out string reason);
+                ShowDialog(Screen.Snack, target.DisplayName,
+                    $"Перекус на месте • {PrototypeDay.SnackPrice} монет.\nЭнергия +{Day.SnackRecovery}. Время не расходуется.\n"
+                    + $"Доступно перекусов на три дня — {2 - Day.SnacksBought}.\n\n{reason}", "Купить и съесть", true);
+                PrimaryButton.interactable = canBuy;
+                return;
+            }
             if (target.Id == "npc.sasha") { OpenSasha(); return; }
-            if (target.Id == "work.board" && Promise.IsDecisionTime(Day))
+            if (target.Activity != null && target.Activity.IsWork && Promise.IsDecisionTime(Day))
             {
                 bool available = Promise.CanTakeShift(Day, out var reason);
                 string warning = Promise.State == PromiseState.Promised
@@ -111,6 +137,7 @@ namespace MezhduParami
                 return;
             }
             pendingActivity = target.Activity;
+            pendingTitle = target.DisplayName;
             if (pendingActivity == null)
             {
                 ShowDialog(Screen.Conversation, target.DisplayName, target.Conversation, "Понятно", false);
@@ -121,19 +148,34 @@ namespace MezhduParami
                 ? "\n\nЭто последний период срока обещания. Другое занятие нарушит его: доверие Саши -1."
                 : "";
             ShowActivity(pendingActivity.Id == "rest" ? Screen.Bed : Screen.Activity,
-                pendingActivity, canPerform, failure, consequence);
+                pendingActivity, canPerform, failure, consequence, target);
+        }
+
+        private void MoveTo(WorldZone destination, Vector2 arrival)
+        {
+            if (Zone != destination) Zone.gameObject.SetActive(false);
+            Zone = destination;
+            Zone.Enter(Player, arrival, Minimap, FollowCamera);
+            SetPrompt("");
         }
 
         public void OnPrimary()
         {
             if (lastInputFrame == Time.frameCount || !PrimaryButton.interactable) return;
             lastInputFrame = Time.frameCount;
-            if (screen == Screen.Activity || screen == Screen.Bed)
+            if (screen == Screen.Snack)
+            {
+                Day.TryBuySnack(out string message);
+                CloseDialog();
+                Feedback.text = message;
+                RefreshStatus();
+            }
+            else if (screen == Screen.Activity || screen == Screen.Bed)
             {
                 var activity = pendingActivity;
                 pendingActivity = null;
                 CloseDialog();
-                CompleteAction(Day.TryPerform(activity, out var reason), reason, activity == null ? "" : activity.Title + " — выполнено.");
+                CompleteAction(Day.TryPerform(activity, out var reason), reason, pendingTitle + " — выполнено.");
             }
             else if (screen == Screen.QuestOffer)
             {
@@ -158,6 +200,7 @@ namespace MezhduParami
         {
             if (lastInputFrame == Time.frameCount) return;
             lastInputFrame = Time.frameCount;
+            if (screen == Screen.Pause || screen == Screen.Summary) { DemoMenu.ReturnToMenu(); return; }
             if (screen == Screen.QuestOffer)
             {
                 Promise.TryDecline(Day);
@@ -170,6 +213,7 @@ namespace MezhduParami
 
         public void OnSleepOption()
         {
+            if (screen == Screen.Pause) { DemoMenu.QuitGame(); return; }
             if ((screen != Screen.Night && screen != Screen.Bed) || lastInputFrame == Time.frameCount) return;
             lastInputFrame = Time.frameCount;
             FinishNight(skipSleep: screen == Screen.Night);
@@ -187,13 +231,13 @@ namespace MezhduParami
         }
 
         private void ShowSummary() => ShowDialog(Screen.Summary, "Первые дни позади",
-            $"Три дня в общаге завершены.\nДеньги {Day.Money}  •  Энергия {Day.Energy}/100\nИнтеллект: {Day.IntelligenceLevel}  •  Готовность: {Day.Readiness}/6\n\n{Promise.Journal(Day)}\n\nЭто итог прототипа. История первого курса ещё в разработке.",
+            $"Первые три дня завершены.\nДеньги {Day.Money}  •  Энергия {Day.Energy}/100\nИнтеллект: {Day.IntelligenceLevel}  •  Готовность: {Day.Readiness}/6\n\n{Promise.Journal(Day)}\n\nЭто итог прототипа. История первого курса ещё в разработке.",
             "Начать заново", false);
 
         private void OpenNight()
         {
             ShowDialog(Screen.Night, $"День {Day.DayNumber} завершён",
-                "После сна начнётся новый день с полной энергией и двумя отдыхами.\n\nЕсли пропустить сон, останется текущая энергия, а недосып займёт часть шкалы до следующего сна.",
+                "После сна ты проснёшься в общежитии с полной энергией и двумя отдыхами.\n\nЕсли пропустить сон, останется текущая энергия, а недосып займёт часть шкалы до следующего сна.",
                 "Спать до утра", false);
         }
 
@@ -211,6 +255,7 @@ namespace MezhduParami
             }
             DialogPanel.SetActive(false);
             screen = Screen.Explore;
+            if (!skipSleep && home != null) MoveTo(home, WakeUpPosition);
             Feedback.text = $"День {Day.DayNumber}. " + (skipSleep ? $"Недосып. Предел восстановления {Day.RecoveryLimit}." : "Энергия 100/100. Отдыхи обновлены.")
                 + (Day.DayNumber == QuestDefinition.DueDay ? " Сегодня вечером: помощь Саше или разовая смена +80." : " J — журнал и сроки.");
             RefreshStatus();
@@ -247,9 +292,12 @@ namespace MezhduParami
                 "Закрыть", false);
         }
 
-        private void ShowActivity(Screen next, ActivityDefinition activity, bool available, string reason, string consequence)
+        private void ShowActivity(Screen next, ActivityDefinition activity, bool available, string reason, string consequence,
+            WorldInteraction location = null)
         {
-            ShowDialog(next, activity.Title, activity.Description + "\n\n" + Effects(activity) + consequence
+            bool local = location != null && !string.IsNullOrEmpty(location.Conversation);
+            ShowDialog(next, local ? location.DisplayName : activity.Title,
+                (local ? location.Conversation : activity.Description) + "\n\n" + Effects(activity) + consequence
                 + (available ? "" : "\n\n" + reason), next == Screen.Bed ? "Отдохнуть" : "Подтвердить", true);
             PrimaryButton.interactable = available;
         }
@@ -273,9 +321,9 @@ namespace MezhduParami
             SyncPresentation();
         }
 
-        private void OpenPause() => ShowDialog(Screen.Pause, "Пауза",
+        public void OpenPause() => ShowDialog(Screen.Pause, "Пауза",
             "WASD или стрелки — движение\nE — взаимодействие\nJ — журнал и сроки\nEnter — подтвердить\nEsc — отмена или пауза\n\nХодьба и просмотр диалогов бесплатны. Консультация и помощь расходуют период после подтверждения. Сохранения пока нет.",
-            "Продолжить", false);
+            "Продолжить", true, "В главное меню");
 
         private void ShowDialog(Screen next, string title, string body, string primary, bool cancel, string secondary = "Отмена / Esc")
         {
@@ -285,11 +333,13 @@ namespace MezhduParami
             PrimaryLabel.text = primary;
             PrimaryButton.interactable = true;
             CancelButton.GetComponentInChildren<TMP_Text>().text = secondary;
-            CancelButton.gameObject.SetActive(cancel);
+            CancelButton.gameObject.SetActive(cancel || next == Screen.Summary);
+            if (next == Screen.Summary) CancelButton.GetComponentInChildren<TMP_Text>().text = "В главное меню";
             if (SleepOption != null)
             {
-                SleepOption.gameObject.SetActive(next == Screen.Bed || next == Screen.Night);
-                SleepOption.GetComponentInChildren<TMP_Text>().text = next == Screen.Night ? "Пропустить сон" : "Спать до утра";
+                SleepOption.gameObject.SetActive(next == Screen.Bed || next == Screen.Night || next == Screen.Pause);
+                SleepOption.GetComponentInChildren<TMP_Text>().text = next == Screen.Pause ? "Выйти из игры"
+                    : next == Screen.Night ? "Пропустить сон" : "Спать до утра";
             }
             DialogPanel.SetActive(true);
             Prompt.text = "";

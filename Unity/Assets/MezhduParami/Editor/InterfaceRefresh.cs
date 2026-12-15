@@ -129,6 +129,7 @@ namespace MezhduParami.Editor
             ui.SelectionPanel.transform.SetAsLastSibling();
             ui.SelectionPanel.SetActive(true); ui.DialogPanel.SetActive(false);
             ui.HudGroup.alpha = 0; ui.FooterGroup.alpha = 0;
+            WalnutUiTheme.ConfigurePrototype(ui);
             foreach (var text in ui.GetComponentsInChildren<TMP_Text>(true)) EditorUtility.SetDirty(text);
             EditorUtility.SetDirty(ui);
             AssetDatabase.SaveAssets();
@@ -282,6 +283,7 @@ namespace MezhduParami.Editor
             var female = panel.Find("StudentFemale").GetComponent<UnityEngine.UI.Button>();
             Place((RectTransform)male.transform, 28, 228, 270, 44); ButtonStyle(male, "Студент", true);
             Place((RectTransform)female.transform, 322, 228, 270, 44); ButtonStyle(female, "Студентка", false);
+            CharacterArtIntegration.ConfigurePrototypeSelection(ui);
         }
 
         private static void ButtonStyle(UnityEngine.UI.Button button, string caption, bool primary)

@@ -72,6 +72,9 @@ namespace MezhduParami.Editor
             ArrangeWorld(environment.transform, player);
             Layout(ui);
             player.InputGate = ui;
+            CharacterArtIntegration.ConfigurePlayer(player);
+            CharacterArtIntegration.ConfigureSandboxSelection(ui);
+            WalnutUiTheme.ConfigureSandbox(ui);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true), new EditorBuildSettingsScene(PrototypeSceneBuilder.ScenePath, true) };

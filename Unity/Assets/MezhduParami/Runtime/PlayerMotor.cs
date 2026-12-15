@@ -15,12 +15,22 @@ namespace MezhduParami
         public Animator WalkAnimator;
         [SerializeField] private float speed = 3f;
         private Rigidbody2D body;
+        private SortingGroup sortingGroup;
         private Vector2 movement;
         private bool walking;
+        private int currentState = Down;
+        private static readonly int Down = Animator.StringToHash("Base Layer.walk_front_clip");
+        private static readonly int Up = Animator.StringToHash("Base Layer.walk_back_clip");
+        private static readonly int Left = Animator.StringToHash("Base Layer.walk_left_clip");
+        private static readonly int Right = Animator.StringToHash("Base Layer.walk_right_clip");
         public float Speed => speed;
         private bool IsBlocked => InputGate is IPlayerInputGate gate ? gate.InputBlocked : UI == null || UI.InputBlocked;
 
-        private void Awake() => body = GetComponent<Rigidbody2D>();
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody2D>();
+            sortingGroup = GetComponent<SortingGroup>();
+        }
 
         public static Vector2 NormalizeInput(Vector2 input) => Vector2.ClampMagnitude(input, 1f);
 
@@ -43,13 +53,38 @@ namespace MezhduParami
 
         private void LateUpdate()
         {
-            var group = GetComponent<SortingGroup>();
-            if (group != null) group.sortingOrder = Mathf.RoundToInt(-transform.position.y * 16);
+            if (sortingGroup != null) sortingGroup.sortingOrder = Mathf.RoundToInt(-transform.position.y * 16);
             if (WalkAnimator == null) return;
             bool moving = !IsBlocked && movement.sqrMagnitude > 0f && body.linearVelocity.sqrMagnitude > 0.01f;
+            if (moving)
+            {
+                int next = Mathf.Abs(movement.y) >= Mathf.Abs(movement.x)
+                    ? (movement.y > 0 ? Up : Down) : (movement.x > 0 ? Right : Left);
+                if (!walking || next != currentState)
+                {
+                    currentState = next;
+                    PlayFacing();
+                }
+            }
+            else if (walking) PlayFacing();
             WalkAnimator.speed = moving ? 1f : 0f;
-            if (walking && !moving) WalkAnimator.Play(0, 0, 0f);
             walking = moving;
+        }
+
+        public void ResetFacing()
+        {
+            currentState = Down;
+            walking = false;
+            if (WalkAnimator == null) return;
+            PlayFacing();
+            WalkAnimator.speed = 0f;
+            WalkAnimator.Update(0f);
+        }
+
+        private void PlayFacing()
+        {
+            // Legacy scenes can still use their single-state controller until upgraded.
+            WalkAnimator.Play(WalkAnimator.HasState(0, currentState) ? currentState : 0, 0, 0f);
         }
 
         private void OnDisable()

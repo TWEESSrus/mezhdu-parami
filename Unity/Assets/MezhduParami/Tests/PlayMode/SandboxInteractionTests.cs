@@ -24,6 +24,7 @@ namespace MezhduParami.Tests
             SceneManager.LoadScene("MechanicsSandbox"); yield return null;
             ui = Object.FindFirstObjectByType<MechanicsSandboxUI>();
             player = Object.FindFirstObjectByType<PlayerMotor>();
+            if (ui.IsChoosingCharacter) ui.SelectCharacter(false);
             keyboard = InputSystem.AddDevice<Keyboard>(); keyboard.MakeCurrent();
             previousBackground = InputSystem.settings.backgroundBehavior;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;

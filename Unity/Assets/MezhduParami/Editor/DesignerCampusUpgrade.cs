@@ -60,12 +60,18 @@ namespace MezhduParami.Editor
             if (active.isDirty) throw new InvalidOperationException("Save the active scene first.");
             var scene = active.path == PrototypeSceneBuilder.ScenePath ? active : EditorSceneManager.OpenScene(PrototypeSceneBuilder.ScenePath);
             var existing = GameObject.Find("CampusEnvironment");
+            if (existing != null && existing.GetComponent<WorldZone>() != null)
+            {
+                LocationBuilder.Apply();
+                return;
+            }
             if (existing != null)
             {
                 var wall = existing.transform.Find("CampusObstacles").GetComponentsInChildren<BoxCollider2D>()
                     .Single(box => box.size.x > 40f && box.transform.position.y > 0f);
                 wall.transform.position = NorthFence.center;
                 wall.size = NorthFence.size;
+                CharacterArtIntegration.ConfigurePlayer(UnityEngine.Object.FindFirstObjectByType<PlayerMotor>());
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
                 return;
@@ -130,6 +136,7 @@ namespace MezhduParami.Editor
             var animator = hero.AddComponent<Animator>();
             animator.runtimeAnimatorController = controller;
             motor.WalkAnimator = animator;
+            CharacterArtIntegration.ConfigurePlayer(motor);
 
             // The illustrated backdrop and character atlas have different source PPU.
             // Keep their native sampling instead of forcing the placeholder 320x180 grid.

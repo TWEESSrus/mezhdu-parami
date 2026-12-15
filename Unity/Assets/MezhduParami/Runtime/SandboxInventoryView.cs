@@ -15,8 +15,8 @@ namespace MezhduParami
         public TMP_Text Category, ItemName, Description, Effect, Feedback, UseLabel;
 
         private enum Item { None, Book, Snack, Drink, Course, Guide }
-        private static readonly Color32 SlotColor = new Color32(60, 46, 36, 255);
-        private static readonly Color32 SelectedColor = new Color32(118, 84, 47, 255);
+        private static readonly Color32 SlotColor = new Color32(48, 36, 29, 92);
+        private static readonly Color32 SelectedColor = new Color32(118, 93, 61, 172);
         private SandboxState state;
         private Item selected;
 

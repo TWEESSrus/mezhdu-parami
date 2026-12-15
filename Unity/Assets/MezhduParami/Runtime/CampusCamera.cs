@@ -18,6 +18,13 @@ namespace MezhduParami
             if (Target != null) PositionAt(ClampToMap(Target.position));
         }
 
+        public void Focus(Rect area)
+        {
+            MapBounds = area;
+            velocity = Vector2.zero;
+            PositionAt(ClampToMap(Target.position));
+        }
+
         private void LateUpdate()
         {
             if (Target == null) return;

@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 
 namespace MezhduParami.Tests
 {
-    public sealed class PrototypeInteractionTests
+    public sealed partial class PrototypeInteractionTests
     {
         private Keyboard keyboard;
         private PrototypeUI ui;
@@ -334,7 +334,11 @@ namespace MezhduParami.Tests
             Assert.That(ui.Day.Money, Is.EqualTo(before + (help ? 0 : 80)));
             Assert.That(ui.DialogTitle.text, Is.EqualTo("Первые дни позади"));
             Assert.That(ui.DialogBody.text, Does.Contain(help ? "Обещание выполнено" : "Обещание нарушено"));
-            Assert.That(ui.CancelButton.gameObject.activeSelf, Is.False);
+            Assert.That(ui.CancelButton.gameObject.activeInHierarchy, Is.True);
+            yield return null;
+            ui.CancelButton.onClick.Invoke();
+            yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("DemoMenu"));
         }
 
         private IEnumerator Confirm(string objectName)
