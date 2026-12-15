@@ -20,6 +20,12 @@ namespace MezhduParami
                 throw new System.ArgumentException("Promise definition is incomplete.", nameof(definition));
         }
 
+        internal SashaPromise(SashaQuestDefinition definition, StorySave data) : this(definition)
+        {
+            State = data.promise;
+            SpecialShiftTaken = data.shift;
+        }
+
         public bool IsDecisionTime(PrototypeDay day) => !day.IsComplete
             && day.DayNumber == Definition.DueDay && day.Period == Definition.DuePeriod;
 

@@ -42,10 +42,10 @@ namespace MezhduParami.Editor
 
             var study = AssetDatabase.LoadAssetAtPath<ActivityDefinition>(Root + "Data/study.asset");
             var work = AssetDatabase.LoadAssetAtPath<ActivityDefinition>(Root + "Data/work_simple.asset");
-            var textbook = Textbook();
+
             BuildCampus(campus, academic.Zone, city.Zone);
             BuildAcademic(academic, campus.Zone, study);
-            BuildCity(city, campus.Zone, work, textbook);
+            BuildCity(city, campus.Zone, work);
             Signs(campus, academic, city, ui.Feedback.font);
             academic.Zone.gameObject.SetActive(false);
             city.Zone.gameObject.SetActive(false);
@@ -88,35 +88,33 @@ namespace MezhduParami.Editor
             Style(campus.Zone.transform.Find("КРОВАТЬ"), "Кровать", 1.4f);
             Style(campus.Zone.transform.Find("ПОДРАБОТКА"), "Работа", 1.3f);
             Style(campus.Zone.transform.Cast<Transform>().Single(t => t.name == "СТОЛ / УЧЁБА"), "Учёба", 1.1f);
+            Sign(campus, "Сила", 1.15f, 260, 145);
             Sign(campus, "В корпус", 1.55f, 1192, 834);
             Sign(campus, "В город", 1.5f, 313, 1050);
             Sign(academic, "Лекция", 1.4f, 234, 310);
             Sign(academic, "Лабораторная", 2.22f, 725, 294);
             Sign(academic, "Практика", 1.65f, 895, 303);
-            Sign(academic, "Семинар", 1.52f, 242, 650);
+            Sign(academic, "Репетиция", 1.85f, 242, 650);
             Sign(academic, "Столовая", 1.65f, 958, 534);
             Sign(academic, "К общежитию", 2.24f, 612, 1115);
-            Sign(city, "Учебник", 1.5f, 216, 259);
+            Sign(city, "Магазин", 1.5f, 216, 259);
             Sign(city, "Продукты", 1.65f, 625, 249);
             Sign(city, "Кафе", 1.05f, 1015, 216);
             Sign(city, "Работа", 1.4f, 290, 779);
             Sign(city, "К общежитию", 2.24f, 215, 1051);
         }
 
-        private static ActivityDefinition Textbook()
+        private static ActivityDefinition Practice(string id, string title, int cost)
         {
-            const string path = Root + "Data/city_textbook.asset";
-            var book = AssetDatabase.LoadAssetAtPath<ActivityDefinition>(path);
-            if (book != null) return book;
-            book = ScriptableObject.CreateInstance<ActivityDefinition>();
-            book.Id = "city.textbook";
-            book.Title = "Книжный • вводный учебник";
-            book.Description = "Купить учебник и сразу прочитать его в зале. Опыт за эту книгу начисляется один раз.";
-            book.MoneyDelta = -60;
-            book.EnergyDelta = -15;
-            book.IntelligenceExperience = 3;
-            AssetDatabase.CreateAsset(book, path);
-            return book;
+            string path = Root + "Data/" + id + ".asset";
+            var activity = AssetDatabase.LoadAssetAtPath<ActivityDefinition>(path);
+            if (activity != null) return activity;
+            activity = ScriptableObject.CreateInstance<ActivityDefinition>();
+            activity.Id = id;
+            activity.Title = title;
+            activity.EnergyDelta = -cost;
+            AssetDatabase.CreateAsset(activity, path);
+            return activity;
         }
 
         private static Sprite MapSprite(string name)

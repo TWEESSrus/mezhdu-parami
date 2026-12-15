@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace MezhduParami
 {
-    public sealed class PrototypeUI : MonoBehaviour
+    public sealed partial class PrototypeUI : MonoBehaviour
     {
         public TMP_Text Header;
         public TMP_Text Status;
@@ -37,7 +37,7 @@ namespace MezhduParami
         public CampusMinimap Minimap;
         public CampusCamera FollowCamera;
 
-        private enum Screen { Selection, Explore, Activity, Bed, Conversation, Pause, Summary, QuestOffer, QuestHelp, SpecialShift, Night, Journal, Snack }
+        private enum Screen { Selection, Explore, Activity, Bed, Conversation, Pause, Summary, QuestOffer, QuestHelp, SpecialShift, Night, Journal, Snack, Shop, Inventory, Skills }
         private Screen screen = Screen.Selection;
         private ActivityDefinition pendingActivity;
         private string pendingTitle;
@@ -51,6 +51,7 @@ namespace MezhduParami
 
         private void Start()
         {
+            BindPanels();
             Promise = new SashaPromise(QuestDefinition);
             home = Zone;
             if (Zone != null) Zone.Enter(Player, Player.transform.position, Minimap, FollowCamera);
@@ -58,6 +59,7 @@ namespace MezhduParami
             SelectionPanel.SetActive(true);
             DialogPanel.SetActive(false);
             RefreshStatus();
+            ResumeStory();
         }
 
         private void LateUpdate()
@@ -75,8 +77,12 @@ namespace MezhduParami
 
         private void Update()
         {
+            UpdateStory();
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
+            if (keyboard.iKey.wasPressedThisFrame) { ToggleBag(); return; }
+            if (keyboard.cKey.wasPressedThisFrame) { ToggleSkills(); return; }
+            if (keyboard.f5Key.wasPressedThisFrame && screen == Screen.Explore) { SaveStory(true); return; }
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
                 if (screen == Screen.Explore) OpenPause();
@@ -91,6 +97,7 @@ namespace MezhduParami
         public void SelectStudent(bool female)
         {
             if (screen != Screen.Selection) return;
+            started = true;
             student = female ? "Студентка" : "Студент";
             var appearance = Player.GetComponent<PlayerAppearance>();
             if (appearance != null) appearance.SelectSkin(female);
@@ -100,6 +107,7 @@ namespace MezhduParami
             screen = Screen.Explore;
             Feedback.text = Zone != null ? Zone.Directions : "Начни с Саши. Стол — учёба, доска — работа, кровать — отдых и сон. J — журнал.";
             RefreshStatus();
+            if (!restoring) SaveStory();
         }
 
         public void SetPrompt(string text)
@@ -115,8 +123,10 @@ namespace MezhduParami
             {
                 MoveTo(target.Destination, target.Arrival);
                 Feedback.text = Zone.Directions;
+                SaveStory();
                 return;
             }
+            if (target.Id == "city.books" || target.Id == "city.grocery") { OpenPanel(Screen.Shop); return; }
             if (target.SellsSnack)
             {
                 bool canBuy = Day.CanBuySnack(out string reason);
@@ -169,6 +179,7 @@ namespace MezhduParami
                 CloseDialog();
                 Feedback.text = message;
                 RefreshStatus();
+                SaveStory();
             }
             else if (screen == Screen.Activity || screen == Screen.Bed)
             {
@@ -200,10 +211,11 @@ namespace MezhduParami
         {
             if (lastInputFrame == Time.frameCount) return;
             lastInputFrame = Time.frameCount;
-            if (screen == Screen.Pause || screen == Screen.Summary) { DemoMenu.ReturnToMenu(); return; }
+            if (screen == Screen.Pause || screen == Screen.Summary) { if (SaveStory()) DemoMenu.ReturnToMenu(); return; }
             if (screen == Screen.QuestOffer)
             {
                 Promise.TryDecline(Day);
+                SaveStory();
                 CloseDialog();
                 Feedback.text = "Консультация отклонена. Обязательств нет, доверие не изменилось. Учебный стол доступен.";
                 RefreshStatus();
@@ -213,7 +225,7 @@ namespace MezhduParami
 
         public void OnSleepOption()
         {
-            if (screen == Screen.Pause) { DemoMenu.QuitGame(); return; }
+            if (screen == Screen.Pause) { if (SaveStory()) DemoMenu.QuitGame(); return; }
             if ((screen != Screen.Night && screen != Screen.Bed) || lastInputFrame == Time.frameCount) return;
             lastInputFrame = Time.frameCount;
             FinishNight(skipSleep: screen == Screen.Night);
@@ -224,6 +236,7 @@ namespace MezhduParami
             CloseDialog();
             if (!succeeded) { Feedback.text = reason; return; }
             Promise.ResolveDeadline(Day);
+            SaveStory();
             Feedback.text = message;
             RefreshStatus();
             if (Day.IsFinished) ShowSummary();
@@ -249,6 +262,7 @@ namespace MezhduParami
             Promise.ResolveDeadline(Day);
             if (Day.IsFinished)
             {
+                SaveStory();
                 RefreshStatus();
                 ShowSummary();
                 return;
@@ -256,6 +270,7 @@ namespace MezhduParami
             DialogPanel.SetActive(false);
             screen = Screen.Explore;
             if (!skipSleep && home != null) MoveTo(home, WakeUpPosition);
+            SaveStory();
             Feedback.text = $"День {Day.DayNumber}. " + (skipSleep ? $"Недосып. Предел восстановления {Day.RecoveryLimit}." : "Энергия 100/100. Отдыхи обновлены.")
                 + (Day.DayNumber == QuestDefinition.DueDay ? " Сегодня вечером: помощь Саше или разовая смена +80." : " J — журнал и сроки.");
             RefreshStatus();
@@ -305,6 +320,12 @@ namespace MezhduParami
         private string Effects(ActivityDefinition activity)
         {
             string text = $"1 период  •  Энергия {Signed(activity.EnergyDelta)}  •  Деньги {Signed(activity.MoneyDelta)}";
+            var p = Day.Progress;
+            if (activity.Id == "study")
+                return text + $"\nИнтеллект +{p.StudyExperienceGain}  •  Готовность +{p.StudyReadinessGain}  •  Опыт героя +{p.PracticeExperience(SandboxSkill.Intelligence)}";
+            if (activity.Id == "story.train") return text + $"\nСила +{p.TrainingExperienceGain}  •  Опыт героя +{p.PracticeExperience(SandboxSkill.Strength)}";
+            if (activity.Id == "story.rehearse") return text + $"\nХаризма +{p.RehearsalExperienceGain}  •  Опыт героя +{p.PracticeExperience(SandboxSkill.Charisma)}";
+            if (activity.IsWork && p.StoryShifts == 0) text += $"\nПервая смена • опыт героя +{SandboxState.FirstShiftExperience}";
             if (activity.IntelligenceExperience > 0) text += $"\nОпыт интеллекта +{activity.IntelligenceExperience}";
             if (activity.ReadinessDelta != 0) text += $"\nГотовность к учёбе {Signed(activity.ReadinessDelta)} (до 6)";
             if (activity.Id == "rest")
@@ -315,15 +336,21 @@ namespace MezhduParami
         public void CloseDialog()
         {
             if (screen == Screen.Selection || screen == Screen.Summary || screen == Screen.Night) return;
+            HidePanels();
             pendingActivity = null;
             DialogPanel.SetActive(false);
             screen = Screen.Explore;
             SyncPresentation();
         }
 
-        public void OpenPause() => ShowDialog(Screen.Pause, "Пауза",
-            "WASD или стрелки — движение\nE — взаимодействие\nJ — журнал и сроки\nEnter — подтвердить\nEsc — отмена или пауза\n\nХодьба и просмотр диалогов бесплатны. Консультация и помощь расходуют период после подтверждения. Сохранения пока нет.",
-            "Продолжить", true, "В главное меню");
+        public void OpenPause()
+        {
+            bool saved = SaveStory();
+            ShowDialog(Screen.Pause, "Пауза",
+                "WASD или стрелки — движение   •   E — действие\nI — рюкзак   •   C — навыки   •   J — журнал\nF5 — сохранить   •   Esc — назад\n\nМагазины — в городе, тренажёры — в общежитии.\nРепетиции — в семинарской аудитории.\n\n"
+                + (saved ? "Прогресс сохранён. В меню выбери «Продолжить»." : "Не удалось сохранить игру."),
+                "Продолжить", true, "В главное меню");
+        }
 
         private void ShowDialog(Screen next, string title, string body, string primary, bool cancel, string secondary = "Отмена / Esc")
         {
@@ -353,7 +380,7 @@ namespace MezhduParami
             if (MoneyValue != null) MoneyValue.text = Day.Money.ToString();
             if (EnergyValue != null) EnergyValue.text = $"{Day.Energy}/100";
             if (StudyValue != null) StudyValue.text = $"{Day.Readiness}/6";
-            if (EnergyBar != null) EnergyBar.Draw(Day.Energy, Day.Fatigue);
+            if (EnergyBar != null) EnergyBar.Draw(Day.Progress.RegularEnergy, Day.Fatigue, Day.Progress.BonusEnergy);
             switch (Promise.State)
             {
                 case PromiseState.Promised:
@@ -374,6 +401,11 @@ namespace MezhduParami
             bool explore = screen == Screen.Explore;
             SetGroup(HudGroup, screen != Screen.Selection, explore);
             SetGroup(FooterGroup, explore, explore);
+            if (BagButton != null && BagButton.gameObject.activeSelf != explore)
+            {
+                BagButton.gameObject.SetActive(explore);
+                SkillsButton.gameObject.SetActive(explore);
+            }
             SetGroup(FeedbackGroup, explore && feedbackRemaining > 0f && !string.IsNullOrWhiteSpace(Feedback.text), false);
             if (ModalBackdrop != null && ModalBackdrop.activeSelf != InputBlocked)
                 ModalBackdrop.SetActive(InputBlocked);

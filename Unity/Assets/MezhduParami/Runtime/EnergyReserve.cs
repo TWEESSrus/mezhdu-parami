@@ -2,6 +2,7 @@ using System;
 
 namespace MezhduParami
 {
+    [Serializable]
     internal sealed class EnergyReserve
     {
         public const int Full = 100;
@@ -14,19 +15,24 @@ namespace MezhduParami
         private const int ActionsBeforeRest = 3;
         private const int ActionsBeforeSleep = 6;
 
-        private int actionsSinceRest;
-        private int actionsSinceSleep;
-        private int drinkFatigue;
-        private float decayTime;
+        [UnityEngine.SerializeField] private int actionsSinceRest;
+        [UnityEngine.SerializeField] private int actionsSinceSleep;
+        [UnityEngine.SerializeField] private int drinkFatigue;
+        [UnityEngine.SerializeField] private float decayTime;
 
-        public int Current { get; private set; } = 80;
-        public int Bonus { get; private set; }
+        public int Current = 80;
+        public int Bonus;
         public int Total => Current + Bonus;
-        public int RestsRemaining { get; private set; } = MaximumRests;
+        public int RestsRemaining = MaximumRests;
         public int Fatigue => Math.Min(MaximumFatigue, drinkFatigue + (actionsSinceSleep >= ActionsBeforeSleep
             ? FatigueFromRoutine : actionsSinceRest * FatigueFromRoutine / ActionsBeforeRest));
         public int Limit => Full - Fatigue;
         public int AvailableDrinkEnergy => Bonus == 0 ? Math.Min(DrinkEnergy, Full - Current) : 0;
+
+        internal bool IsValid => Current >= 0 && Bonus >= 0 && Bonus <= DrinkEnergy && Total <= Full
+            && RestsRemaining >= 0 && RestsRemaining <= MaximumRests && actionsSinceRest >= 0
+            && actionsSinceRest <= ActionsBeforeRest && actionsSinceSleep >= 0 && actionsSinceSleep <= ActionsBeforeSleep
+            && drinkFatigue >= 0 && drinkFatigue <= MaximumFatigue && decayTime >= 0 && decayTime < 1;
 
         public void Spend(int amount)
         {

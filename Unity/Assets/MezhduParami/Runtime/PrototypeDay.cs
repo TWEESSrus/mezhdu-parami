@@ -7,26 +7,25 @@ namespace MezhduParami
     public sealed class PrototypeDay
     {
         public const int PeriodsPerDay = 3;
-        private readonly EnergyReserve energy = new EnergyReserve();
+        public SandboxState Progress { get; }
         public int TotalDays { get; }
-        public int DayNumber { get; private set; } = 1;
+        public int DayNumber => Progress.DayNumber;
         public int Period { get; private set; }
-        public int Money { get; private set; } = 120;
-        public int Energy => energy.Current;
-        public int RecoveryLimit => energy.Limit;
-        public int Fatigue => energy.Fatigue;
-        public int RestsRemaining => energy.RestsRemaining;
-        public int IntelligenceExperience { get; private set; }
-        public int Readiness { get; private set; }
+        public int Money => Progress.Money;
+        public int Energy => Progress.Energy;
+        public int RecoveryLimit => Progress.RecoveryLimit;
+        public int Fatigue => Progress.Fatigue;
+        public int RestsRemaining => Progress.RestsRemaining;
+        public int IntelligenceExperience => Progress.IntelligenceExperience;
+        public int Readiness => Progress.Readiness;
         public bool HasWorked { get; private set; }
         public const int SnackPrice = 20;
-        public int SnacksBought { get; private set; }
-        public int SnackRecovery => energy.AvailableRecovery(20);
-        public bool BookRead { get; private set; }
+        public int SnacksBought => Progress.SnacksBought;
+        public int SnackRecovery => Progress.SnackRecovery;
+        public bool BookRead => Progress.BookRead;
         public bool IsComplete => Period >= PeriodsPerDay;
         public bool IsFinished => IsComplete && DayNumber == TotalDays;
-        public int IntelligenceLevel => IntelligenceExperience >= 15 ? 3
-            : IntelligenceExperience >= 8 ? 2 : IntelligenceExperience >= 3 ? 1 : 0;
+        public int IntelligenceLevel => Progress.IntelligenceLevel;
         public string PeriodLabel => IsComplete ? "День завершён"
             : new[] { "Утро", "День", "Вечер" }[Period];
 
@@ -34,6 +33,21 @@ namespace MezhduParami
         {
             if (totalDays < 1) throw new System.ArgumentOutOfRangeException(nameof(totalDays));
             TotalDays = totalDays;
+            Progress = new SandboxState();
+        }
+
+        internal PrototypeDay(StorySave data)
+        {
+            TotalDays = 3;
+            Progress = SandboxState.Restore(data.progress);
+            Period = data.period;
+            HasWorked = data.worked;
+        }
+
+        internal void FinishReading()
+        {
+            if (IsComplete) throw new System.InvalidOperationException();
+            Period++;
         }
 
         public bool CanPerform(ActivityDefinition activity, out string reason)
@@ -42,8 +56,9 @@ namespace MezhduParami
                 reason = "Занятие не настроено.";
             else if (IsComplete)
                 reason = "Все три периода использованы.";
-            else if (activity.Id == "city.textbook" && BookRead)
-                reason = "Ты уже прочитал этот учебник.";
+            else if (activity.Id == "study") return Progress.CanStudy(-activity.EnergyDelta, out reason);
+            else if (activity.Id == "story.train") return Progress.CanTrain(out reason);
+            else if (activity.Id == "story.rehearse") return Progress.CanRehearse(out reason);
             else if (activity.Id == "rest" && RestsRemaining == 0)
                 reason = "Оба отдыха на сегодня использованы. Можно лечь спать.";
             else if (activity.IsWork && HasWorked)
@@ -63,14 +78,8 @@ namespace MezhduParami
         public bool TryPerform(ActivityDefinition activity, out string reason)
         {
             if (!CanPerform(activity, out reason)) return false;
-            Money += activity.MoneyDelta;
-            if (activity.EnergyDelta < 0) energy.Spend(-activity.EnergyDelta);
-            else if (activity.Id == "rest") energy.Rest(activity.EnergyDelta);
-            else energy.Recover(activity.EnergyDelta);
-            IntelligenceExperience += Mathf.Max(0, activity.IntelligenceExperience);
-            Readiness = Mathf.Clamp(Readiness + activity.ReadinessDelta, 0, 6);
+            if (!Progress.ApplyActivity(activity, out reason)) return false;
             if (activity.IsWork) HasWorked = true;
-            if (activity.Id == "city.textbook") BookRead = true;
             Period++;
             return true;
         }
@@ -92,12 +101,7 @@ namespace MezhduParami
         public bool TryBuySnack(out string message)
         {
             if (!CanBuySnack(out message)) return false;
-            int restored = SnackRecovery;
-            energy.Recover(restored);
-            Money -= SnackPrice;
-            SnacksBought++;
-            message = $"Перекус • энергия +{restored}, деньги −{SnackPrice}.";
-            return true;
+            return Progress.BuySnack(out message) && Progress.EatSnack(out message);
         }
 
         public bool TrySleep(out string reason)
@@ -107,8 +111,9 @@ namespace MezhduParami
                 reason = "Тестовый сценарий завершён.";
                 return false;
             }
-            energy.Sleep();
-            if (DayNumber == TotalDays) Period = PeriodsPerDay;
+            bool lastDay = DayNumber == TotalDays;
+            Progress.EndDay(false, !lastDay);
+            if (lastDay) Period = PeriodsPerDay;
             else StartMorning();
             reason = string.Empty;
             return true;
@@ -121,7 +126,7 @@ namespace MezhduParami
                 reason = "Пропустить сон можно в конце дня.";
                 return false;
             }
-            energy.SkipSleep();
+            Progress.EndDay(true, true);
             StartMorning();
             reason = string.Empty;
             return true;
@@ -129,7 +134,6 @@ namespace MezhduParami
 
         private void StartMorning()
         {
-            DayNumber++;
             Period = 0;
             HasWorked = false;
         }

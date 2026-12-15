@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71fe4a7b29cd1c44d8fa544c09871c21, type: 3}
+  m_Name: story.train
+  m_EditorClassIdentifier: MezhduParami.Runtime::MezhduParami.ActivityDefinition
+  Id: story.train
+  Title: "\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430"
+  Description: 
+  EnergyDelta: -25
+  MoneyDelta: 0
+  IntelligenceExperience: 0
+  ReadinessDelta: 0
+  IsWork: 0

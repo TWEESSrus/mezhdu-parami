@@ -7,7 +7,7 @@ namespace MezhduParami
 
     // The fixture counts mornings for rest allowances without spending periods.
     // All prices/effects are commands here, never button-side mutations.
-    public sealed class SandboxState
+    public sealed partial class SandboxState
     {
         public const int EnergyDrinkPrice = 25;
         public const int EnergyDrinkFatigueThreshold = 60;
@@ -22,10 +22,10 @@ namespace MezhduParami
         public const int PracticeReportExperience = 10;
         private const int EarlyPracticeExperience = 4;
         private const int RewardedPracticeCount = 3;
-        private readonly int[] practiceCounts = new int[3];
+        private int[] practiceCounts = new int[3];
         public int Money { get; private set; } = 120;
         public int DayNumber { get; private set; } = 1;
-        private readonly EnergyReserve energy = new EnergyReserve();
+        private EnergyReserve energy = new EnergyReserve();
         public int Energy => energy.Total;
         public int RegularEnergy => energy.Current;
         public int BonusEnergy => energy.Bonus;
@@ -120,6 +120,19 @@ namespace MezhduParami
                 else targets = new[] { random.Next(3), random.Next(3), random.Next(3) };
             }
             public int Target(int step) => targets[step];
+        }
+
+        public bool Buy(int index, out string message)
+        {
+            switch (index)
+            {
+                case 0: return BuyBook(out message);
+                case 1: return BuySnack(out message);
+                case 2: return BuyEnergyDrink(out message);
+                case 3: return BuyTrainingCourse(out message);
+                case 4: return BuyCommunicationGuide(out message);
+                default: return Fail("Выбери товар.", out message);
+            }
         }
 
         public bool BuyBook(out string reason)
@@ -244,12 +257,14 @@ namespace MezhduParami
             return message + SkillReward("харизмы", experience) + characterReward
                 + (deskWasLocked && CharismaLevel > 0 ? " Открыта смена за стойкой информации." : "");
         }
-        public bool Study(out string reason)
+        public bool Study(out string reason) => Study(StudyCost, out reason);
+
+        internal bool Study(int cost, out string reason)
         {
-            if (!CanStudy(out reason)) return false;
+            if (!CanStudy(cost, out reason)) return false;
             int gain = StudyExperienceGain;
             int readiness = StudyReadinessGain;
-            energy.Spend(StudyCost);
+            energy.Spend(cost);
             string reward = CompletePractice(SandboxSkill.Intelligence);
             IntelligenceExperience += gain;
             Readiness += readiness;
@@ -257,7 +272,8 @@ namespace MezhduParami
                 + (readiness > 0 ? $" Готовность +{readiness}." : "") + reward;
             return true;
         }
-        public bool CanStudy(out string reason) => CanPractice(SandboxSkill.Intelligence, StudyCost,
+        public bool CanStudy(out string reason) => CanStudy(StudyCost, out reason);
+        internal bool CanStudy(int cost, out string reason) => CanPractice(SandboxSkill.Intelligence, cost,
             StudyExperienceGain + StudyReadinessGain, "Готовность уже 6/6. " + SkillLimitHint, out reason);
         public bool CanTrain(out string reason) => CanPractice(SandboxSkill.Strength, TrainingCost,
             TrainingExperienceGain, SkillLimitHint, out reason);

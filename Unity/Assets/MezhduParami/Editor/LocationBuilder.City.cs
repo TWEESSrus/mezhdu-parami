@@ -4,7 +4,7 @@ namespace MezhduParami.Editor
 {
     public static partial class LocationBuilder
     {
-        private static void BuildCity(Layout map, WorldZone campus, ActivityDefinition work, ActivityDefinition textbook)
+        private static void BuildCity(Layout map, WorldZone campus, ActivityDefinition work)
         {
             map.Zone.Awnings = new[]
             {
@@ -22,11 +22,11 @@ namespace MezhduParami.Editor
                 (123, 138, 345, 224), (103, 183, 125, 380), (125, 269, 140, 359),
                 (297, 241, 356, 341), (407, 218, 444, 380), (382, 173, 419, 222),
                 (125, 364, 207, 380), (354, 365, 444, 380));
-            var books = map.Place("Bookshop", "city.books", "Книжный • учебник", 216, 292, 60, 101, textbook);
+            var books = map.Place("Bookshop", "city.books", "Книжный • магазин", 216, 292, 60, 101);
             map.Boxes("Groceries",
                 (474, 136, 694, 215), (490, 235, 531, 362), (721, 235, 762, 362), (703, 182, 784, 233));
             var market = map.Place("Grocery", "city.grocery", "Продукты", 625, 294, 105, 117);
-            market.SellsSnack = true;
+
             map.Boxes("Cafe",
                 (806, 267, 824, 370), (852, 162, 1086, 226), (1125, 218, 1152, 330),
                 (847, 248, 917, 295), (847, 309, 917, 353), (961, 283, 1026, 331),

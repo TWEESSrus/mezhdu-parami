@@ -38,6 +38,9 @@ namespace MezhduParami
             Refresh();
         }
 
+        public bool IsReading => selected == Item.Book || selected == Item.Guide;
+        public bool StoryMode { get; set; }
+
         public string UseSelected()
         {
             string message = "Выбери предмет.";
@@ -87,7 +90,7 @@ namespace MezhduParami
                     PreviewIcon.sprite = BookIcon.sprite;
                     Category.text = "УЧЁБА";
                     ItemName.text = "Вводный учебник";
-                    Description.text = "Чтение даёт +3 опыта интеллекта. Первый уровень открывает работу в копицентре.";
+                    Description.text = StoryMode ? "Чтение занимает 1 период. Опыт интеллекта +3." : "Чтение даёт +3 опыта интеллекта. Первый уровень открывает работу в копицентре.";
                     string bookBlocked = state.BookReadBlock;
                     Effect.text = bookBlocked.Length > 0 ? bookBlocked
                         : $"Энергия {state.Energy} → {state.Energy - 15}\nОпыт интеллекта {state.IntelligenceExperience} → {state.IntelligenceExperience + 3}";
@@ -120,7 +123,7 @@ namespace MezhduParami
                     PreviewIcon.sprite = CourseIcon.sprite;
                     Category.text = "СИЛА";
                     ItemName.text = "Курс тренировок";
-                    Description.text = "Даёт дополнительный опыт силы за три тренировки. Бонус применяется на площадке.";
+                    Description.text = "Даёт дополнительный опыт силы за три тренировки. Бонус применяется при тренировке.";
                     Effect.text = state.TrainingCourseRemaining > 0
                         ? $"Тренировок с бонусом {state.TrainingCourseRemaining}/3\nБонус учитывает потолок навыка."
                         : "Все тренировки по курсу пройдены.";
@@ -130,7 +133,7 @@ namespace MezhduParami
                     PreviewIcon.sprite = GuideIcon.sprite;
                     Category.text = "ХАРИЗМА";
                     ItemName.text = "Практикум общения";
-                    Description.text = "Чтение даёт +3 опыта харизмы. Первый уровень открывает стойку информации.";
+                    Description.text = StoryMode ? "Чтение занимает 1 период. Опыт харизмы +3." : "Чтение даёт +3 опыта харизмы. Первый уровень открывает стойку информации.";
                     int cost = SandboxState.CommunicationGuideCost;
                     string guideBlocked = state.GuideReadBlock;
                     Effect.text = guideBlocked.Length > 0 ? guideBlocked
@@ -141,7 +144,7 @@ namespace MezhduParami
                 default:
                     Category.text = "";
                     ItemName.text = "Рюкзак пуст";
-                    Description.text = "Предметы можно купить в лавке.";
+                    Description.text = StoryMode ? "В городе зайди в книжный или продуктовый магазин." : "Предметы можно купить в лавке.";
                     Effect.text = "";
                     UseButton.interactable = false;
                     break;

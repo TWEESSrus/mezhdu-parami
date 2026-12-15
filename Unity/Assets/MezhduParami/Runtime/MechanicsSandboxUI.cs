@@ -174,11 +174,7 @@ namespace MezhduParami
             switch (screen)
             {
                 case Screen.Shop:
-                    if (index == 0) Execute(State.BuyBook);
-                    else if (index == 1) Execute(State.BuySnack);
-                    else if (index == 2) Execute(State.BuyEnergyDrink);
-                    else if (index == 3) Execute(State.BuyTrainingCourse);
-                    else Execute(State.BuyCommunicationGuide);
+                    Execute((out string message) => State.Buy(index, out message));
                     break;
                 case Screen.Study:
                     if (index == 1 && State.HasStudied) Execute(State.Study);

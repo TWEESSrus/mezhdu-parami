@@ -52,12 +52,14 @@ namespace MezhduParami.Editor
             Text(panel, "Title", "Между парами", 36, 28, 24, 484, 50, true);
             Text(panel, "Subtitle", "Демоверсия · текущий этап разработки", 15, 28, 82, 484, 24);
             var menu = root.AddComponent<DemoMenu>();
-            menu.StoryButton = Button(panel, "Story", "Трёхдневный сценарий", 28, 128, 484, 44);
-            Text(panel, "StoryHint", "Общежитие, учебный корпус и город. Переходы по E.", 13, 32, 181, 476, 32);
+            menu.ContinueButton = Button(panel, "Continue", "Продолжить", 28, 128, 236, 44);
+            menu.StoryButton = Button(panel, "Story", "Новая игра", 276, 128, 236, 44);
+            Text(panel, "StoryHint", "Три дня · общежитие, учебный корпус и город", 13, 32, 181, 476, 32);
+            menu.StoryHint = panel.Find("StoryHint").GetComponent<TMP_Text>();
             menu.SandboxButton = Button(panel, "Sandbox", "Полигон механик", 28, 225, 484, 44);
             Text(panel, "SandboxHint", "Работы, навыки, магазин, предметы и мини-игры.", 13, 32, 278, 476, 32);
             menu.QuitButton = Button(panel, "Quit", "Выйти из игры", 148, 327, 244, 38);
-            Text(panel, "Controls", "Esc в игре — пауза и возврат в меню.\nПри выборе режима начинается новое прохождение.", 13, 28, 385, 484, 46);
+            Text(panel, "Controls", "Esc в игре — пауза и возврат в меню.\nСюжет сохраняется автоматически. Полигон — отдельно.", 13, 28, 385, 484, 46);
             EditorSceneManager.SaveScene(scene, MenuPath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MenuPath, true),
                 new EditorBuildSettingsScene(PrototypeSceneBuilder.ScenePath, true), new EditorBuildSettingsScene(MechanicsSandboxBuilder.ScenePath, true) };
@@ -103,7 +105,7 @@ namespace MezhduParami.Editor
             image.sprite = WalnutUiAssets.Button; image.type = UnityEngine.UI.Image.Type.Sliced; image.pixelsPerUnitMultiplier = 8;
             var button = rect.gameObject.AddComponent<UnityEngine.UI.Button>(); button.targetGraphic = image;
             var colors = button.colors; colors.highlightedColor = new Color(1, .94f, .82f); colors.selectedColor = colors.highlightedColor;
-            colors.pressedColor = new Color(.7f, .65f, .58f); button.colors = colors;
+            colors.pressedColor = new Color(.7f, .65f, .58f); colors.disabledColor = new Color(.56f, .52f, .46f); button.colors = colors;
             Text(rect, "Label", value, 18, 8, 5, width - 16, height - 10); return button;
         }
     }

@@ -71,9 +71,12 @@ namespace MezhduParami
             walking = moving;
         }
 
-        public void ResetFacing()
+        public string Facing => currentState == Up ? "up" : currentState == Left ? "left"
+            : currentState == Right ? "right" : "down";
+
+        public void ResetFacing(string facing = "down")
         {
-            currentState = Down;
+            currentState = facing == "up" ? Up : facing == "left" ? Left : facing == "right" ? Right : Down;
             walking = false;
             if (WalkAnimator == null) return;
             PlayFacing();
