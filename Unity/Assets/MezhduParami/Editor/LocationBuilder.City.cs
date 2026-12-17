@@ -6,11 +6,6 @@ namespace MezhduParami.Editor
     {
         private static void BuildCity(Layout map, WorldZone campus, ActivityDefinition work)
         {
-            map.Zone.Awnings = new[]
-            {
-                new RectInt(209, 364, 138, 58), new RectInt(558, 364, 156, 58),
-                new RectInt(894, 364, 157, 58), new RectInt(197, 869, 162, 58)
-            };
             map.Boxes("Fence, road and parked vehicles",
                 (0, 0, 1254, 82), (0, 0, 37, 1137), (1216, 0, 1254, 1137),
                 (0, 1137, 1254, 1254), (147, 1116, 422, 1216), (869, 1107, 967, 1167), (1017, 1105, 1118, 1167));

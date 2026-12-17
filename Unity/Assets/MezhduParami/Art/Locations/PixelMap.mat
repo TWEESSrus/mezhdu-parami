@@ -29,7 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Detail: 1.55
+    - _Detail: 0.52
     - _Steps: 28
     - _Tone: 0.75
     m_Colors: []

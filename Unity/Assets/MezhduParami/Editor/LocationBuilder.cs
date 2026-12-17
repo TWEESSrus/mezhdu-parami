@@ -56,6 +56,7 @@ namespace MezhduParami.Editor
             ui.FollowCamera = Camera.main.GetComponent<CampusCamera>();
             ui.Minimap = ui.GetComponentInChildren<CampusMinimap>(true);
             BindMinimap(ui.Minimap, campus.Zone);
+            FitCity(city.Zone, ui);
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save story scene.");
             AssetDatabase.SaveAssets();

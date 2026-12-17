@@ -19,6 +19,7 @@ namespace MezhduParami
         public SpriteRenderer Map;
         public Landmark[] Landmarks;
         public RectInt[] Awnings;
+        public RectInt[] ShopSigns;
         private Sprite[] overheadSprites;
 
         private void Awake()
@@ -27,12 +28,13 @@ namespace MezhduParami
             // Reuse the artwork above each doorway, leaving the player partly
             // visible under the canopy. No extra textures or physics barriers.
             var source = Map.sprite;
-            overheadSprites = new Sprite[Awnings.Length];
-            for (int i = 0; i < Awnings.Length; i++)
+            overheadSprites = new Sprite[Awnings.Length + (ShopSigns?.Length ?? 0)];
+            for (int i = 0; i < overheadSprites.Length; i++)
             {
-                var area = Awnings[i];
+                bool sign = i >= Awnings.Length;
+                var area = sign ? ShopSigns[i - Awnings.Length] : Awnings[i];
                 var rect = new Rect(area.x, source.rect.height - area.yMax, area.width, area.height);
-                var overlay = new GameObject("Awning " + i).AddComponent<SpriteRenderer>();
+                var overlay = new GameObject((sign ? "Sign " : "Awning ") + i).AddComponent<SpriteRenderer>();
                 overlay.transform.SetParent(Map.transform, false);
                 overlay.transform.localPosition = (rect.center - source.pivot) / source.pixelsPerUnit;
                 overheadSprites[i] = Sprite.Create(source.texture, rect, Vector2.one * .5f,
@@ -40,7 +42,7 @@ namespace MezhduParami
                 overlay.sprite = overheadSprites[i];
                 overlay.sharedMaterial = Map.sharedMaterial;
                 overlay.sortingOrder = 500;
-                overlay.color = new Color(1, 1, 1, .62f);
+                overlay.color = sign ? Color.white : new Color(1, 1, 1, .62f);
             }
         }
 
@@ -63,6 +65,8 @@ namespace MezhduParami
             var area = new Rect(bounds.min, bounds.size);
             camera.Focus(area);
             minimap.ShowZone(this, area);
+            if (TryGetComponent<CityInteriors>(out var shops))
+                shops.Arrive(player, minimap, camera, area);
         }
     }
 }

@@ -11,23 +11,37 @@ namespace MezhduParami
         [SerializeField, Min(0.01f)] private float smoothTime = 0.18f;
         private Camera view;
         private Vector2 velocity;
+        private float streetSize;
+        private bool framed;
 
         private void Awake()
         {
             view = GetComponent<Camera>();
+            streetSize = view.orthographicSize;
             if (Target != null) PositionAt(ClampToMap(Target.position));
         }
 
-        public void Focus(Rect area)
+        public void Focus(Rect area, bool frameRoom = false)
         {
             MapBounds = area;
+            framed = frameRoom;
+            UpdateLens();
             velocity = Vector2.zero;
             PositionAt(ClampToMap(Target.position));
+        }
+
+        private void UpdateLens()
+        {
+            // Keep the doorway above the HUD and fit the whole shop even in a narrow window.
+            view.orthographicSize = framed
+                ? Mathf.Max(MapBounds.height * .64f, MapBounds.width * .55f / view.aspect)
+                : streetSize;
         }
 
         private void LateUpdate()
         {
             if (Target == null) return;
+            if (framed) UpdateLens();
             var target = ClampToMap(Target.position);
             PositionAt(ClampToMap(Vector2.SmoothDamp(transform.position, target, ref velocity, smoothTime)));
         }

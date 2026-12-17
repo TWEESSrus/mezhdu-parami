@@ -248,10 +248,19 @@ namespace MezhduParami.Tests
         [UnityTest] public IEnumerator WalkUnderTheAwningAndStopAtTheGroceryShelf()
         {
             yield return Interact(312, 1080, "город");
+            var interiors = ui.Zone.GetComponent<CityInteriors>();
+            Assert.That(interiors.CurrentTitle, Is.Null);
+            var activeScene = ui.gameObject.scene;
+            var exteriorSize = Camera.main.orthographicSize;
             Teleport(Point(625, 488));
             yield return Press(Key.W);
             yield return new WaitForSeconds(1.95f);
             yield return Press();
+            Assert.That(interiors.CurrentTitle, Is.EqualTo("Продукты"));
+            Assert.That(ui.Minimap.ZoneTitle.text, Is.EqualTo("Продукты"));
+            Assert.That(Camera.main.orthographicSize, Is.GreaterThan(exteriorSize));
+            Assert.That(interiors.Rooms[1].Facade.activeInHierarchy, Is.False);
+            Assert.That(interiors.Fading, Is.False);
             var shelf = GameObject.Find("Grocery").GetComponent<Collider2D>();
             var body = player.GetComponent<Collider2D>();
             Assert.That(body.bounds.max.y, Is.EqualTo(shelf.bounds.min.y).Within(.05f));
@@ -260,7 +269,56 @@ namespace MezhduParami.Tests
             yield return new WaitForSeconds(1.45f);
             yield return Press();
             Assert.That(body.bounds.center.y, Is.LessThan(Point(625, 460).y));
+            Assert.That(interiors.CurrentTitle, Is.Null);
+            Assert.That(interiors.Rooms[1].Facade.activeInHierarchy, Is.True);
+            Assert.That(Camera.main.orthographicSize, Is.EqualTo(exteriorSize));
+            Assert.That(ui.gameObject.scene, Is.EqualTo(activeScene));
             Assert.That(ui.Day.Period, Is.Zero);
+        }
+
+        [UnityTest] public IEnumerator WalkIntoEachRoomAndReturnThroughTheSameDoor()
+        {
+            yield return Interact(312, 1080, "город");
+            var view = ui.Zone.GetComponent<CityInteriors>();
+            foreach (var door in new[] { (277,435), (636,435), (971,435), (279,940) })
+            {
+                Teleport(Point(door.Item1,door.Item2 + 38));
+                yield return Press();
+                bool sawFade = false;
+                heldKeys = new[] { Key.W };
+                float start = Time.time;
+                while (Time.time - start < .85f)
+                {
+                    yield return null;
+                    sawFade |= view.Fading;
+                }
+                yield return Press();
+                Assert.That(sawFade, Is.True, door.ToString());
+                Assert.That(view.CurrentTitle, Is.Not.Null, door.ToString());
+                Assert.That(view.Fading, Is.False);
+                yield return Press(Key.S);
+                yield return new WaitForSeconds(.95f);
+                yield return Press();
+                Assert.That(view.CurrentTitle, Is.Null, door.ToString());
+                Assert.That(view.Fading, Is.False);
+            }
+            Assert.That(ui.Day.Period, Is.Zero);
+        }
+
+        [UnityTest] public IEnumerator MovingADisplayCarriesItsFootprintSignAndArt()
+        {
+            yield return Interact(312, 1080, "город");
+            var shelf = GameObject.Find("Bookshop").transform;
+            var original = shelf.position;
+            var label = shelf.GetComponentInChildren<TMPro.TMP_Text>(true);
+            Assert.That(label, Is.Not.Null);
+            var display = shelf.Find("BookDisplay").GetComponent<SpriteRenderer>();
+            Assert.That(display.sprite.name, Is.EqualTo("BookDisplay"));
+            shelf.position += Vector3.down * 7.5f;
+            Physics2D.SyncTransforms();
+            Assert.That(Physics2D.OverlapPoint(original), Is.Null);
+            Assert.That(Physics2D.OverlapPoint(shelf.position), Is.EqualTo(shelf.GetComponent<Collider2D>()));
+            Assert.That(Vector3.Distance(display.transform.position, shelf.position), Is.LessThan(.1f));
         }
 
         [UnityTest] public IEnumerator DoorsConnectAllRoomsAndFurnitureHasSolidFootprints()

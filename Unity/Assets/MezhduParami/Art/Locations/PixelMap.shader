@@ -3,9 +3,7 @@ Shader "MezhduParami/PixelMap"
     Properties
     {
         [PerRendererData] _MainTex ("Map", 2D) = "white" {}
-        _Detail ("Edge contrast", Range(0, 3)) = 1.55
-        _Steps ("Light levels", Range(12, 64)) = 28
-        _Tone ("Tone grouping", Range(0, 1)) = 0.75
+        _Detail ("Edge contrast", Range(0, 1)) = 0.52
     }
     SubShader
     {
@@ -24,11 +22,10 @@ Shader "MezhduParami/PixelMap"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
             float4 _MainTex_TexelSize;
             CBUFFER_START(UnityPerMaterial)
                 float _Detail;
-                float _Steps;
-                float _Tone;
             CBUFFER_END
 
             struct Vertex
@@ -57,48 +54,23 @@ Shader "MezhduParami/PixelMap"
                 return o;
             }
 
-            // Read the original texels on a fixed world grid. The same source
-            // texture can still use regular filtered sampling on the minimap.
-            float3 ReadMap(int2 p)
-            {
-                float3 rgb = LOAD_TEXTURE2D(_MainTex, clamp(p, 0, int2(_MainTex_TexelSize.zw) - 1)).rgb;
-                #if !defined(UNITY_COLORSPACE_GAMMA)
-                    rgb = sqrt(max(rgb, 0));
-                #endif
-                return rgb;
-            }
-
-            float Lightness(float3 c) { return dot(c, float3(0.27, 0.62, 0.11)); }
-
             half4 Frag(Interpolators i) : SV_Target
             {
-                int2 p = int2(i.uv * _MainTex_TexelSize.zw);
-                float3 c = ReadMap(p);
-                float3 n = ReadMap(p + int2(0, 1));
-                float3 s = ReadMap(p + int2(0,-1));
-                float3 w = ReadMap(p + int2(-1,0));
-                float3 e = ReadMap(p + int2( 1,0));
-                float3 mean = (n + s + w + e) * 0.25;
-                float3 lo = min(min(n, s), min(w, e));
-                float3 hi = max(max(n, s), max(w, e));
-                float edge = smoothstep(0.035, 0.13, Lightness(hi - lo));
-
-                // Smooth small speckles inside a colour area. Only increase
-                // contrast across edges, with a bound to avoid bright halos.
-                float3 wide = (ReadMap(p + int2(2, 0)) + ReadMap(p - int2(2, 0)) +
-                               ReadMap(p + int2(0, 2)) + ReadMap(p - int2(0, 2))) * 0.25;
-                float3 high = c - lerp(mean, wide, 0.42);
-                float3 detail = clamp(c + high * _Detail, min(lo, c) - 0.035, max(hi, c) + 0.035);
-                c = lerp(lerp(c, mean, 0.6), detail, edge);
-
-                // Group values in perceptual space without rounding the three
-                // channels independently, preserving the original hue.
-                float luma = Lightness(c);
-                c = saturate(c + (round(luma * _Steps) / _Steps - luma) * _Tone);
-                #if !defined(UNITY_COLORSPACE_GAMMA)
-                    c *= c;
-                #endif
-                return half4(c, 1) * i.color;
+                // Preserve fine colour gradients. Blend only across one screen pixel at
+                // source texel boundaries instead of blurring the whole enlarged image.
+                float2 texel = _MainTex_TexelSize.xy;
+                float2 p = i.uv * _MainTex_TexelSize.zw;
+                float2 footprint = clamp(fwidth(p), 0.001, 1.0);
+                float2 q = floor(p) + 0.5 + clamp((frac(p) - 0.5) / footprint, -0.5, 0.5);
+                float2 uv = q * texel;
+                half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
+                half3 n = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv + float2(0,texel.y)).rgb;
+                half3 s = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv - float2(0,texel.y)).rgb;
+                half3 e = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv + float2(texel.x,0)).rgb;
+                half3 w = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv - float2(texel.x,0)).rgb;
+                half3 high = c.rgb - (n+s+e+w) * 0.25;
+                c.rgb = saturate(c.rgb + clamp(high * _Detail, -0.035, 0.035));
+                return c * i.color;
             }
             ENDHLSL
         }

@@ -69,6 +69,8 @@ namespace MezhduParami.Tests
             Assert.That(File.Exists(Path.Combine(testFolder,"story-v1.json")), Is.True);
             yield return LoadThroughMenu();
             Assert.That(ui.Zone.Id, Is.EqualTo("city"));
+            Assert.That(ui.Zone.GetComponent<CityInteriors>().CurrentTitle, Is.EqualTo("Книжный"));
+            Assert.That(ui.Zone.GetComponent<CityInteriors>().Fading, Is.False);
             Assert.That(Vector3.Distance(player.transform.position, position), Is.LessThan(.02f));
             Assert.That(player.GetComponent<PlayerAppearance>().CurrentSkin, Is.EqualTo(PlayerSkin.Female));
             Assert.That(player.Facing, Is.EqualTo("right"));
