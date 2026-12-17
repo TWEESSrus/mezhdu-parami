@@ -24,6 +24,7 @@ namespace MezhduParami.Editor
             if (EditorApplication.isPlaying || SceneManager.GetActiveScene().isDirty)
                 throw new InvalidOperationException("Save the current scene and exit Play Mode first.");
             CharacterArtIntegration.ConfigureCharacterTextures();
+            ConfigureFurniture(Furniture,Density);
             var scene = EditorSceneManager.OpenScene(PrototypeSceneBuilder.ScenePath);
             var ui = Object.FindFirstObjectByType<PrototypeUI>();
             var campusRoot = GameObject.Find("CampusEnvironment");
@@ -43,6 +44,14 @@ namespace MezhduParami.Editor
             var study = AssetDatabase.LoadAssetAtPath<ActivityDefinition>(Root + "Data/study.asset");
             var work = AssetDatabase.LoadAssetAtPath<ActivityDefinition>(Root + "Data/work_simple.asset");
 
+            // These two interactions predate CampusObstacles and survive regeneration.
+            foreach (var item in new[] { "Bed", "StudyDesk" })
+            {
+                var parent = campus.Zone.transform.Find(item);
+                foreach (var child in parent.Cast<Transform>().Where(t =>
+                    t.GetComponent<PropDepth>() != null || t.name == "Contact").ToArray())
+                    Object.DestroyImmediate(child.gameObject);
+            }
             BuildCampus(campus, academic.Zone, city.Zone);
             BuildAcademic(academic, campus.Zone, study);
             BuildCity(city, campus.Zone, work);
@@ -57,6 +66,9 @@ namespace MezhduParami.Editor
             ui.Minimap = ui.GetComponentInChildren<CampusMinimap>(true);
             BindMinimap(ui.Minimap, campus.Zone);
             FitCity(city.Zone, ui);
+            GroundProps(campus.Zone);
+            GroundProps(academic.Zone);
+            GroundProps(city.Zone);
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save story scene.");
             AssetDatabase.SaveAssets();
@@ -78,23 +90,24 @@ namespace MezhduParami.Editor
                 label.rectTransform.sizeDelta = background.size;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
             }
-            void Sign(Layout map, string title, float width, int x, int y)
+            void Sign(Layout map, string title, float width, int x, int y, string owner = null)
             {
                 var plate = Object.Instantiate(sample, map.Zone.transform.Find("CampusObstacles"), false);
                 plate.name = "Sign " + title;
                 plate.position = Point(x, y);
                 Style(plate, title, width);
+                if (owner != null) plate.SetParent(map.Zone.transform.Find("CampusObstacles/" + owner), true);
             }
             Style(sample, "Саша", 1.05f);
-            Style(campus.Zone.transform.Find("КРОВАТЬ"), "Кровать", 1.4f);
+            Style(campus.Zone.transform.Find("Bed/КРОВАТЬ"), "Кровать", 1.4f);
             Style(campus.Zone.transform.Find("ПОДРАБОТКА"), "Работа", 1.3f);
-            Style(campus.Zone.transform.Cast<Transform>().Single(t => t.name == "СТОЛ / УЧЁБА"), "Учёба", 1.1f);
-            Sign(campus, "Сила", 1.15f, 260, 145);
+            Style(campus.Zone.transform.Find("StudyDesk").Cast<Transform>().Single(t => t.name == "СТОЛ / УЧЁБА"), "Учёба", 1.1f);
+            Sign(campus, "Сила", 1.15f, 263, 121, "Training");
             Sign(campus, "В корпус", 1.55f, 1192, 834);
             Sign(campus, "В город", 1.5f, 313, 1050);
-            Sign(academic, "Лекция", 1.4f, 234, 310);
-            Sign(academic, "Лабораторная", 2.22f, 725, 294);
-            Sign(academic, "Практика", 1.65f, 895, 303);
+            Sign(academic, "Лекция", 1.4f, 234, 310, "LectureDesk");
+            Sign(academic, "Лабораторная", 2.22f, 725, 294, "Laboratory");
+            Sign(academic, "Практика", 1.65f, 895, 303, "ComputerDesk");
             Sign(academic, "Репетиция", 1.85f, 242, 650);
             Sign(academic, "Столовая", 1.65f, 958, 534);
             Sign(academic, "К общежитию", 2.24f, 612, 1115);
@@ -120,11 +133,12 @@ namespace MezhduParami.Editor
 
         private static Sprite MapSprite(string name)
         {
-            string path = Root + "Art/Locations/" + name + ".png";
+            string path = HD + name + ".png";
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = 1 / Scale;
+            importer.spritePixelsPerUnit = Density / Scale;
+            importer.maxTextureSize = 4096;
             importer.mipmapEnabled = false;
             importer.filterMode = FilterMode.Bilinear;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
@@ -132,7 +146,7 @@ namespace MezhduParami.Editor
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.SaveAndReimport();
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-            if (sprite == null || sprite.rect.size != Vector2.one * Side)
+            if (sprite == null || sprite.rect.size != Vector2.one * Resolution)
                 throw new InvalidOperationException("Check the dimensions of " + path);
             return sprite;
         }
@@ -262,7 +276,10 @@ namespace MezhduParami.Editor
                 box.size = new Vector2(width, height) * Scale;
                 box.isTrigger = false;
                 // A label can contain a slash, which Transform.Find treats as a path separator.
-                Zone.transform.Cast<Transform>().Single(child => child.name == sign).position = Point(x, signY);
+                var label = Zone.transform.Cast<Transform>().Concat(obj.Cast<Transform>())
+                    .Single(child => child.name == sign);
+                label.position = Point(x, signY);
+                if (name == "Bed" || name == "StudyDesk") label.SetParent(obj,true);
                 return obj;
             }
         }

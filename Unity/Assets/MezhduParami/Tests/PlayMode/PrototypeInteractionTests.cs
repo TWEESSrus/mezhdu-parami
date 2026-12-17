@@ -12,6 +12,7 @@ namespace MezhduParami.Tests
     public sealed partial class PrototypeInteractionTests
     {
         private Keyboard keyboard;
+        private float originalStep;
         private PrototypeUI ui;
         private PlayerMotor player;
         private Key[] heldKeys = new Key[0];
@@ -22,6 +23,7 @@ namespace MezhduParami.Tests
 
         [UnitySetUp] public IEnumerator SetUp()
         {
+            originalStep = Time.captureDeltaTime;
             SceneManager.LoadScene("PrototypeDorm");
             yield return null;
             Assert.That(Application.isPlaying, Is.True, "Integration tests require actual Play Mode");
@@ -44,6 +46,7 @@ namespace MezhduParami.Tests
 
         [TearDown] public void TearDown()
         {
+            Time.captureDeltaTime = originalStep;
             InputSystem.onAfterUpdate -= FeedGameInput;
             if (keyboard != null) InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = oldBackground;

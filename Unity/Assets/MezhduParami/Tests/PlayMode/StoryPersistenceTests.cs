@@ -42,6 +42,21 @@ namespace MezhduParami.Tests
             Assert.That(ui.SelectionPanel.activeSelf, Is.False);
         }
 
+        [UnityTest] public IEnumerator ResumeBesideFurnitureAddedSinceSave()
+        {
+            EnableTestSave();
+            // The former empty patch beside the old beds now contains a sofa.
+            var oldSpot = Point(737,513);
+            Teleport(oldSpot);
+            Assert.That(ui.SaveStory(), Is.True);
+            yield return LoadThroughMenu();
+            Assert.That(ui.Zone.Id, Is.EqualTo("campus"));
+            Assert.That(Vector2.Distance(player.transform.position,oldSpot), Is.InRange(.25f,1.3f));
+            var body = player.GetComponent<Collider2D>();
+            foreach (var hit in Physics2D.OverlapBoxAll(body.bounds.center,body.bounds.size,0))
+                Assert.That(hit == body || hit.isTrigger, Is.True, hit.name);
+        }
+
         [UnityTest] public IEnumerator ResumeAtBookshelfWithPromiseAndNoDuplicateRewards()
         {
             EnableTestSave();

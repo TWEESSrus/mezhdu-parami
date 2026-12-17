@@ -321,17 +321,79 @@ namespace MezhduParami.Tests
             Assert.That(Vector3.Distance(display.transform.position, shelf.position), Is.LessThan(.1f));
         }
 
+        [UnityTest] public IEnumerator SouthEntranceLeadsThroughLoungeToBedroomsAndBack()
+        {
+            float oldStep = Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime = .04f;
+                yield return Interact(820,750,"Войти");
+                yield return WalkTo((818,482),(871,482),(871,362),(616,362),(616,348),(468,348),(468,219),(437,219),(437,161));
+                Assert.That(ui.Prompt.text, Does.Contain("Кровать"));
+                yield return WalkTo((437,218),(468,218),(468,348),(616,348),(616,362),(871,362),(871,482),(818,482),(818,658));
+                yield return Use("Выйти");
+                CheckZone("campus",824,791);
+                Assert.That(ui.Day.Period, Is.Zero);
+            }
+            finally { Time.captureDeltaTime = oldStep; }
+        }
+
+        [UnityTest] public IEnumerator LargeMapsAndMovablePropsKeepTheirWorldScale()
+        {
+            void CheckLayer(int minimum)
+            {
+                Assert.That(ui.Zone.Map.sprite.texture.width, Is.EqualTo(2508));
+                Assert.That(ui.Zone.Map.sprite.texture.height, Is.EqualTo(2508));
+                Assert.That(ui.Zone.Map.bounds.size.x, Is.EqualTo(40.96f).Within(.001f));
+                var props = ui.Zone.GetComponentsInChildren<PropDepth>();
+                Assert.That(props.Length, Is.GreaterThanOrEqualTo(minimum));
+                foreach (var prop in props)
+                {
+                    var item = prop.transform.parent;
+                    Assert.That(item.Find("Contact"), Is.Not.Null, item.name);
+                    var obstacle = item.GetComponent<Collider2D>();
+                    Assert.That(obstacle, Is.Not.Null, item.name);
+                    var bounds = prop.GetComponent<SpriteRenderer>().bounds;
+                    Assert.That(bounds.Intersects(obstacle.bounds), Is.True, item.name);
+                    if (prop.name.EndsWith("Bed"))
+                        Assert.That(bounds.center.y, Is.GreaterThan(Point(0,275).y), "Beds belong in the residential wing.");
+                }
+            }
+            CheckLayer(30);
+            yield return Interact(1190,868,"корпус");
+            CheckLayer(15);
+            yield return Interact(610,1070,"общежитие");
+            yield return Interact(312,1080,"город");
+            CheckLayer(10);
+        }
+
+        [UnityTest] public IEnumerator WalkBehindTheTreeButStopAtItsTrunk()
+        {
+            var tree = ui.Zone.transform.Find("CampusObstacles/Courtyard/Linden 1128-1002");
+            var canopy = tree.GetComponentInChildren<SpriteRenderer>();
+            var trunk = tree.GetComponent<CircleCollider2D>();
+            var hero = player.GetComponent<UnityEngine.Rendering.SortingGroup>();
+            Teleport(Point(1128,950));
+            yield return Press();
+            yield return null;
+            Assert.That(hero.sortingOrder, Is.LessThan(canopy.sortingOrder));
+            yield return Press(Key.S);
+            yield return new WaitForSeconds(.85f);
+            yield return Press();
+            Assert.That(player.GetComponent<Collider2D>().bounds.min.y, Is.EqualTo(trunk.bounds.max.y).Within(.05f));
+        }
+
         [UnityTest] public IEnumerator DoorsConnectAllRoomsAndFurnitureHasSolidFootprints()
         {
             CheckReachable((320, 245), (467, 220), (655, 245), (945, 224), (695, 520),
-                (1030, 499), (818, 630), (820, 750), (193, 679), (1190, 868), (312, 1080), (520, 351));
+                (1030, 499), (818, 630), (820, 750), (193, 679), (1190, 868), (312, 1080), (520, 351), (818, 540), (788, 622), (871, 409), (700, 410), (1017, 412), (938, 226));
             CheckSolid((404, 162), (375, 208), (866, 226), (1070, 449), (122, 851), (592, 645),
                 (403, 484), (824, 706), (262, 485), (717, 317), (607, 406));
             yield return Interact(1190, 868, "корпус");
             CheckReachable((320, 314), (660, 268), (973, 318), (280, 547), (900, 600),
-                (540, 453), (610, 1070), (699, 912));
+                (540, 453), (610, 1070), (699, 912), (235, 242), (404, 295), (903, 242), (904, 296), (1044, 240), (1044, 295), (959, 893), (258, 865), (833, 612));
             CheckSolid((492, 736), (249, 315), (721, 305), (908, 326), (156, 586),
-                (1005, 550), (997, 616), (397, 904), (196, 991));
+                (1005, 550), (997, 616), (982, 494), (1045, 269), (960, 942), (258, 914), (397, 904), (196, 991));
             yield return Interact(610, 1070, "общежитие");
             yield return Interact(312, 1080, "город");
             CheckReachable((270, 308), (555, 287), (940, 280), (219, 794), (855, 917),

@@ -165,7 +165,7 @@ namespace MezhduParami
         {
             if (Zone != destination) Zone.gameObject.SetActive(false);
             Zone = destination;
-            Zone.Enter(Player, arrival, Minimap, FollowCamera);
+            Zone.Enter(Player, arrival, Minimap, FollowCamera, restoring);
             SetPrompt("");
         }
 
